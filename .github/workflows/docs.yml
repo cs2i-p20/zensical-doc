@@ -1,0 +1,56 @@
+# Nom du workflow
+name: Documentation
+
+# Déclencheur
+on:
+  push:
+    branches:
+      - master
+      - main
+
+# Réglage des permissions
+permissions:
+  contents: read
+  pages: write      # Droit d'écriture sur les pages GitHub
+  id-token: write
+
+# Jobs
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    # Runner : ubuntu
+    runs-on: ubuntu-latest
+
+    steps:
+      # Configurer les pages GitHub
+      - uses: actions/configure-pages@v6
+
+      # L'action checkout donne accès aux fichiers du repository
+      # (elle permet de lire les fichiers, si on a les droits) 
+      - uses: actions/checkout@v6
+
+      # Installer Python
+      - uses: actions/setup-python@v6
+        with:
+          python-version: 3.x
+
+      # Installer zensical
+      - run: pip install zensical
+
+      # Générer les pages HTML à partir de Markdown
+      - run: zensical build --clean
+
+      # Téléverser les pages HTML générées par Zensical
+      # sur github.io 
+      # Les pages HTML ont été générées dans le dossier 'site'
+      # du runner
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      
+      # Lancer le déploiement
+      - uses: actions/deploy-pages@v5
+        id: deployment
